@@ -64,6 +64,12 @@ public class SourceOptions {
                     .noDefaultValue()
                     .withDescription("scan.increment.column-type.");
 
+    public static final ConfigOption<String> SCAN_INCREMENT_USEMAXFUNC =
+            ConfigOptions.key("scan.increment.usemaxfunc")
+                    .stringType()
+                    .noDefaultValue()
+                    .withDescription("scan.increment.usemaxfunc");
+
     public static final ConfigOption<Integer> SCAN_POLLING_INTERVAL =
             ConfigOptions.key("scan.polling-interval")
                     .intType()

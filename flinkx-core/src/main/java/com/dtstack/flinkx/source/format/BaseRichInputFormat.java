@@ -27,6 +27,7 @@ import com.dtstack.flinkx.dirty.utils.DirtyConfUtil;
 import com.dtstack.flinkx.metrics.AccumulatorCollector;
 import com.dtstack.flinkx.metrics.BaseMetric;
 import com.dtstack.flinkx.metrics.CustomReporter;
+import com.dtstack.flinkx.metrics.RowSizeCalculator;
 import com.dtstack.flinkx.restore.FormatState;
 import com.dtstack.flinkx.source.ByteRateLimiter;
 import com.dtstack.flinkx.throwable.ReadRecordException;
@@ -45,7 +46,6 @@ import org.apache.flink.core.io.InputSplitAssigner;
 import org.apache.flink.streaming.api.operators.StreamingRuntimeContext;
 import org.apache.flink.table.data.RowData;
 
-import jdk.nashorn.internal.ir.debug.ObjectSizeCalculator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -106,6 +106,8 @@ public abstract class BaseRichInputFormat extends RichInputFormat<RowData, Input
     protected DirtyManager dirtyManager;
     /** BaseRichInputFormat是否已经初始化 */
     private boolean initialized = false;
+    /** 对象大小计算器 */
+    private RowSizeCalculator rowSizeCalculator;
 
     @Override
     public final void configure(Configuration parameters) {
@@ -150,6 +152,7 @@ public abstract class BaseRichInputFormat extends RichInputFormat<RowData, Input
             initStatisticsAccumulator();
             initByteRateLimiter();
             initRestoreInfo();
+            initRowSizeCalculator();
             initialized = true;
         }
 
@@ -161,6 +164,12 @@ public abstract class BaseRichInputFormat extends RichInputFormat<RowData, Input
                 inputSplit,
                 config.getClass().getSimpleName(),
                 JsonUtil.toPrintJson(config));
+    }
+
+    /** 初始化对象大小计算器 */
+    private void initRowSizeCalculator() {
+        rowSizeCalculator =
+                RowSizeCalculator.getRowSizeCalculator(config.getRowSizeCalculatorType());
     }
 
     @Override
@@ -199,7 +208,8 @@ public abstract class BaseRichInputFormat extends RichInputFormat<RowData, Input
                 numReadCounter.add(1);
             }
             if (bytesReadCounter != null) {
-                bytesReadCounter.add(ObjectSizeCalculator.getObjectSize(internalRow));
+                // bytesReadCounter.add(ObjectSizeCalculator.getObjectSize(internalRow));
+                bytesReadCounter.add(rowSizeCalculator.getObjectSize(internalRow));
             }
         }
 

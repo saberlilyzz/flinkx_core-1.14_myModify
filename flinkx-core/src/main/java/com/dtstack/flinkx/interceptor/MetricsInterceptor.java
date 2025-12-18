@@ -4,6 +4,7 @@ import com.dtstack.flinkx.conf.FlinkxCommonConf;
 import com.dtstack.flinkx.constants.Metrics;
 import com.dtstack.flinkx.metrics.AccumulatorCollector;
 import com.dtstack.flinkx.metrics.BaseMetric;
+import com.dtstack.flinkx.metrics.RowSizeCalculator;
 import com.dtstack.flinkx.restore.FormatState;
 import com.dtstack.flinkx.source.ByteRateLimiter;
 
@@ -11,8 +12,6 @@ import org.apache.flink.api.common.accumulators.LongCounter;
 import org.apache.flink.configuration.Configuration;
 import org.apache.flink.streaming.api.operators.StreamingRuntimeContext;
 import org.apache.flink.table.data.RowData;
-
-import jdk.nashorn.internal.ir.debug.ObjectSizeCalculator;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -28,6 +27,8 @@ public class MetricsInterceptor implements Interceptor {
     private LongCounter durationCounter;
     private ByteRateLimiter byteRateLimiter;
     private BaseMetric inputMetric;
+
+    private RowSizeCalculator rowSizeCalculator;
 
     private long startTime;
 
@@ -45,6 +46,7 @@ public class MetricsInterceptor implements Interceptor {
     @Override
     public void init(Configuration configuration) {
         initAccumulatorCollector();
+        initRowSizeCalculator();
         initStatisticsAccumulator();
         initByteRateLimiter();
         initRestoreInfo();
@@ -119,7 +121,7 @@ public class MetricsInterceptor implements Interceptor {
             }
             if (bytesReadCounter != null) {
                 bytesReadCounter.add(
-                        ObjectSizeCalculator.getObjectSize(context.get("data", RowData.class)));
+                        rowSizeCalculator.getObjectSize(context.get("data", RowData.class)));
             }
         }
     }
@@ -149,5 +151,10 @@ public class MetricsInterceptor implements Interceptor {
             durationCounter.resetLocal();
             durationCounter.add(System.currentTimeMillis() - startTime);
         }
+    }
+
+    private void initRowSizeCalculator() {
+        rowSizeCalculator =
+                RowSizeCalculator.getRowSizeCalculator(config.getRowSizeCalculatorType());
     }
 }

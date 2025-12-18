@@ -67,6 +67,9 @@ public class FlinkxCommonConf implements Serializable {
     /** metrics plugin properties */
     private Map<String, Object> metricProps;
 
+    /** calculate rowData size */
+    private String rowSizeCalculatorType;
+
     public String getSemantic() {
         return semantic;
     }
@@ -193,6 +196,14 @@ public class FlinkxCommonConf implements Serializable {
 
     public void setSavePointPath(String savePointPath) {
         this.savePointPath = savePointPath;
+    }
+
+    public String getRowSizeCalculatorType() {
+        return rowSizeCalculatorType == null ? "objectSizeCalculator" : rowSizeCalculatorType;
+    }
+
+    public void setRowSizeCalculatorType(String rowSizeCalculatorType) {
+        this.rowSizeCalculatorType = rowSizeCalculatorType;
     }
 
     @Override
